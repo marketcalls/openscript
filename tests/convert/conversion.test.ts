@@ -229,3 +229,51 @@ test('the source of an answer is its longest fenced block, or the whole answer w
   assert.equal(answerSource('a fragment:\n```\nx = 1\n```\nthe file:\n```openscript\nversion 1\n\nx = 1\n```\n'), 'version 1\n\nx = 1\n');
   assert.equal(answerSource('\nversion 1\r\nx = 1\r\n\r\n'), 'version 1\nx = 1\n');
 });
+
+// A statement form added to the grammar has to reach the model on the next
+// build, or a model would be converting into the language of an older release.
+test('the system text carries language.md section 19, the grammar, and names the release it describes', () => {
+  const spec = readFileSync(new URL('../../../spec/language.md', import.meta.url), 'utf8');
+  const start = spec.indexOf('\n## 19. ');
+  assert.ok(start > 0, 'language.md has no section 19 to compare with');
+  const next = spec.indexOf('\n## ', start + 1);
+  const end = next < 0 ? spec.length : next;
+  const productions = spec.slice(start, end).split('\n').filter((line) => /^[a-zA-Z]+\s+= /.test(line));
+  assert.ok(productions.length > 10, `only ${productions.length} productions read from section 19`);
+  const system = systemText();
+  for (const line of productions) assert.ok(system.includes(line), `grammar production missing from the brief: ${line}`);
+  const { version } = JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url), 'utf8')) as { version: string };
+  assert.ok(system.includes(`OpenScript package ${version}.`), 'the system text does not name the release it describes');
+});
+
+// The source dialect changes outside this repository. A host's reference text
+// is the only way a model learns about a built-in added after it was trained.
+test('a host\'s source reference is in the system text of every round, and absent when none is given', async () => {
+  const reference = 'ta.newthing(source, length): placeholder documentation for a built-in added recently.';
+  assert.ok(!systemText().includes('supplied by the host'), 'a reference section is printed with no reference');
+  const started = startConversion(PARTIAL, { sourceReference: reference });
+  assert.ok(started.request?.system.includes(reference), 'the reference is not in the first request');
+  const wrong = FINISHED.replace('percentRank(close, len)', 'percentRanked(close, len)');
+  const { model, sent } = scripted([wrong, FINISHED]);
+  await convertWithModel(PARTIAL, model, { sourceReference: reference });
+  assert.equal(sent.length, 2);
+  for (const request of sent) assert.ok(request.system.includes(reference), 'a repair round lost the reference');
+});
+
+// What a host looks up for the reference: the built-ins the importer has no row
+// for. The wrong implementation this catches is reading the names out of the
+// message text, which is allowed to change, or listing one per finding.
+test('unmapped names each built-in the importer has no row for, once, in the order the script uses them', () => {
+  const text = v6(
+    'indicator("Two")',
+    'a = ta.percentrank(close, 10)',
+    'b = ta.cog(close, 10)',
+    'c = ta.percentrank(open, 10)',
+    'plot(a + b + c, "Sum")',
+  );
+  const started = startConversion(text);
+  assert.deepEqual(started.unmapped, ['ta.percentrank', 'ta.cog']);
+  const content = started.request?.messages[0]?.content ?? '';
+  assert.ok(content.includes('`ta.percentrank`, `ta.cog`'), 'the first message does not list the unmapped built-ins');
+  assert.deepEqual(startConversion(v6('indicator("Avg")', 'plot(ta.sma(close, 20), "Avg")')).unmapped, []);
+});

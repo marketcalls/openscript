@@ -42,5 +42,5 @@ __pycache__/
 
 # What a model is told about the language when it finishes an imported script,
 # written by scripts/generate-conversion-brief.mjs from spec/language.md sections
-# 2 and 17 on every build. Checked in, it would be a second copy of both.
+# 2, 17 and 19 on every build. Checked in, it would be a second copy of all three.
 src/core/convert/*.generated.ts

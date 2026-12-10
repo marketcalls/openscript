@@ -78,7 +78,8 @@ give in all, the first included, and is 3 when left out.
 Beside the status: `findings` are the importer's, positioned in the original
 text; `diagnostics` are the compiler's on `source`, warnings included,
 positioned in `source`; `unconverted` lists the lines of `source` still kept as
-comments; and `answers` counts the replies the model gave.
+comments; `unmapped` names the source's built-ins the importer has no row for,
+which section 6 is about; and `answers` counts the replies the model gave.
 
 ## 3. One round at a time
 
@@ -102,7 +103,7 @@ unchanged, so a reply that arrives late cannot reopen it.
 
 ## 4. What the model is told
 
-The system text has four parts, and none of them is a second copy of anything:
+The system text has these parts, and none of them is a second copy of anything:
 
 - **The task and its rules.** Keep every line the importer translated, since
   its spellings are deliberate. Replace each `// not translated (OS9...):`
@@ -110,10 +111,14 @@ The system text has four parts, and none of them is a second copy of anything:
   difference cannot be avoided, write a comment starting `// differs:` above
   the translation saying what differs. Where nothing keeps the meaning, keep
   the original lines as comments starting `// not converted:` with the reason,
-  rather than inventing a call.
-- **A complete program and the list of differences**, generated on every build
-  from sections 2 and 17 of [../../spec/language.md](../../spec/language.md),
-  so the model is taught the specification as it stands.
+  rather than inventing a call. And a built-in, argument or form of the source
+  dialect it does not know is kept the same way, never guessed from its name.
+- **The release it describes**, by package version, with the statement that
+  where the text and the model's memory of OpenScript disagree, the text wins.
+- **A complete program, the grammar and the list of differences**, generated
+  on every build from sections 2, 19 and 17 of
+  [../../spec/language.md](../../spec/language.md), so the model is taught the
+  specification as it stands.
 - **The importer's table**, the same rows section 3 of
   [importing-a-script.md](./importing-a-script.md) prints.
 - **Every name the library holds in this release**, read from the compiler
@@ -121,6 +126,9 @@ The system text has four parts, and none of them is a second copy of anything:
   defaults, its result, whether it is for a strategy or the top level only, and
   the specification's one line on what it is for. A planned name is left out,
   since calling one is OS2020.
+- **Your reference for the source dialect**, when you pass one, in a section of
+  its own marked as reference and as newer than the model's memory. Section 6
+  says why you would.
 
 The first message holds the original script, the importer's draft, and the
 importer's findings rendered the way a reader sees them. **The original script
@@ -154,6 +162,61 @@ unreliable:
 An `exhausted` conversion is not wasted: its `source` is the model's last
 answer and its `diagnostics` say what is wrong with it, which is often one
 line from done.
+
+## 6. Keeping up with both languages
+
+Both languages change after a model is trained, and the two change in
+different places, so they are kept up with in different ways.
+
+**OpenScript keeps itself current.** Everything the model is told about it is
+read from the release it is running in: the library from the compiler when the
+request is built, and the program, the grammar and the differences from the
+specification when the package is built. A function, an argument or a statement
+form added in a release is offered to the model by that release, a name
+withdrawn stops being offered, and the text tells the model that this listing
+beats its memory. The compiler's diagnostics in a repair round are the same
+release's as well. Nothing has to be updated by hand for a model to learn an
+OpenScript change, and `tests/convert/conversion.test.ts` fails if any of these
+stops being read.
+
+**The source dialect changes somewhere else**, so this package cannot read it.
+What it does is name what the model has to know and give you a place to tell
+it:
+
+1. Start the conversion and read `unmapped`: the built-ins of the script the
+   importer has no row for. These are the ones the model has to translate on
+   its own knowledge, and a recently added one is where that knowledge is
+   likeliest to be missing or wrong.
+2. Look those names up in whatever documentation of the source dialect you
+   keep current, and start again with the entries you found as
+   `sourceReference`. The importer runs again, which costs nothing worth
+   counting.
+
+```ts
+import { convertWithModel, startConversion } from "openalgo-script";
+
+const { unmapped } = startConversion(text);
+const sourceReference = unmapped.map((name) => yourSourceDocs.entryFor(name)).join("\n\n");
+const result = await convertWithModel(text, yourModel, { sourceReference });
+```
+
+The model is told to translate a source construct only when it knows what it
+computes, from your reference or its own knowledge, and to keep one it does not
+know as a `// not converted:` comment. So a built-in newer than the model and
+missing from your reference comes back as a comment saying so, not as a guess.
+
+The reference is placed in the system text as you wrote it. It is documentation
+for the model to read, and the heading over it says it gives no instructions,
+but it is still text from wherever you took it: take it from a source you would
+let write into a prompt.
+
+**And once a translation is settled, make it the importer's.** A built-in the
+model keeps being asked about is one the importer should translate itself. A
+row in the importer's table (`src/core/importer/table.ts`) and the same row in
+section 3 of [importing-a-script.md](./importing-a-script.md), which a test
+holds to the table, makes it a deterministic translation with a stated
+difference. From then on it is no longer in `unmapped`, the model is never asked
+about it, and the model is shown the row as part of the table it is given.
 
 ## See also
 

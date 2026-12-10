@@ -43,6 +43,13 @@ export interface ConversionOptions {
   readonly name?: string;
   /** How many answers a model may give in all, the first included. Two or more is useful; the default is 3. */
   readonly rounds?: number;
+  /**
+   * Documentation of the source dialect as it stands now, for what a model may
+   * not know: a built-in, an argument or a form added since it was trained.
+   * Given to the model as reference in the system text. A conversion's
+   * `unmapped` names the built-ins worth looking up for it.
+   */
+  readonly sourceReference?: string;
 }
 
 /**
@@ -68,6 +75,14 @@ export interface Conversion {
   readonly diagnostics: readonly Diagnostic[];
   /** Lines of `source` kept as comments: the importer's, or the model's own `// not converted:`. */
   readonly unconverted: readonly number[];
+  /**
+   * The source's built-ins the importer has no row for, as the source writes
+   * them, in the order the script first uses them. These are what a model has
+   * to know to finish the draft, so they are what a host looks up for
+   * `sourceReference`; a name here that is new to the source dialect is the
+   * likeliest one for a model to get wrong.
+   */
+  readonly unmapped: readonly string[];
   /** How many answers the model has given. */
   readonly answers: number;
   /** How many it may give in all. */
@@ -117,7 +132,18 @@ function block(language: string, text: string): string {
   return `\`\`\`${language}\n${text.replace(/\s+$/, '')}\n\`\`\``;
 }
 
+/** The names OS9003 reports, once each, in reading order. */
+function unmappedOf(findings: readonly Diagnostic[]): readonly string[] {
+  const names: string[] = [];
+  for (const one of findings) {
+    const name = one.code === 'OS9003' ? one.values.name : undefined;
+    if (typeof name === 'string' && !names.includes(name)) names.push(name);
+  }
+  return names;
+}
+
 function firstMessage(name: string, text: string, draft: string, findings: readonly Diagnostic[]): string {
+  const unmapped = unmappedOf(findings);
   return [
     '## The original script',
     block('text', text),
@@ -126,6 +152,12 @@ function firstMessage(name: string, text: string, draft: string, findings: reado
     '## The importer\'s findings',
     'Positioned in the original script. Errors are statements kept as comments in the draft; warnings are translations whose meaning differs in the way stated.',
     block('text', renderDiagnostics(sourceFile(name, text), findings)),
+    ...(unmapped.length === 0
+      ? []
+      : [
+          '## Built-ins the importer has no row for',
+          `${unmapped.map((one) => `\`${one}\``).join(', ')}. Before you translate a statement holding one, be sure what it computes, from the host's reference if there is one; rule 5 says what to do if you are not.`,
+        ]),
   ].join('\n\n');
 }
 
@@ -155,6 +187,7 @@ function settled(status: ConversionStatus, source: string, findings: readonly Di
     findings,
     diagnostics: source === '' ? [] : compiledDiagnostics(source, 'answer.oscript'),
     unconverted: unconvertedLines(source, eitherMark),
+    unmapped: unmappedOf(findings),
     answers,
     rounds,
   };
@@ -177,7 +210,7 @@ export function startConversion(text: string, options: ConversionOptions = {}): 
   if (!draft.findings.some(isError)) return settled('translated', draft.source, draft.findings, 0, rounds);
   return {
     ...settled('ask', draft.source, draft.findings, 0, rounds),
-    request: { system: systemText(), messages: [{ role: 'user', content: firstMessage(name, text, draft.source, draft.findings) }] },
+    request: { system: systemText(options.sourceReference), messages: [{ role: 'user', content: firstMessage(name, text, draft.source, draft.findings) }] },
   };
 }
 
