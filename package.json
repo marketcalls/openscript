@@ -98,7 +98,8 @@
     "prepack": "npm run build",
     "generate:version": "node --disallow-code-generation-from-strings scripts/generate-version.mjs",
     "generate:library": "node --disallow-code-generation-from-strings scripts/generate-library-prose.mjs",
-    "generate": "npm run generate:errors && npm run generate:version && npm run generate:library",
+    "generate:brief": "node --disallow-code-generation-from-strings scripts/generate-conversion-brief.mjs",
+    "generate": "npm run generate:errors && npm run generate:version && npm run generate:library && npm run generate:brief",
     "check:changelog": "node --disallow-code-generation-from-strings scripts/check-changelog.mjs",
     "bench": "node --disallow-code-generation-from-strings scripts/bench.mjs",
     "bench:record": "node --disallow-code-generation-from-strings scripts/bench.mjs --record"

@@ -302,6 +302,25 @@ export { importScript } from './importer/index.js';
 export type { ImportOptions, ImportResult } from './importer/index.js';
 
 /**
+ * Conversion with a model: the importer translates what it can, a model the
+ * host supplies is asked for the statements it kept as comments, and every
+ * answer is compiled before it is accepted
+ * (`docs/writing/converting-with-a-model.md`).
+ *
+ * The core calls no model. It builds the request and judges the answer, and
+ * the conversation between the two is plain data a host can keep.
+ */
+export { answerSource, continueConversion, convertWithModel, startConversion } from './convert/index.js';
+export type {
+  Conversion,
+  ConversionOptions,
+  ConversionStatus,
+  Model,
+  ModelMessage,
+  ModelRequest,
+} from './convert/index.js';
+
+/**
  * The money, and the run it is folded from (`stdlib.md` 17.1, 17.7).
  *
  * Two modules rather than one, and the line between them is the design. The

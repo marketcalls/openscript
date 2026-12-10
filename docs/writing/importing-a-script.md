@@ -46,6 +46,10 @@ the text you are handed is a program whenever it is not empty.
 There is no command line. The package has none, and the importer is a function
 for a host or an editor to call on a file a trader has pasted or uploaded.
 
+To have a language model write the statements the importer keeps as comments,
+with the compiler judging every answer before it is accepted, see
+[converting-with-a-model.md](./converting-with-a-model.md).
+
 ## 2. What it reads
 
 **Versions 5 and 6.** The annotation has to come before the first line of code.
@@ -360,6 +364,8 @@ of those outputs is compiled on every build.
 
 ## See also
 
+- [converting-with-a-model.md](./converting-with-a-model.md) for finishing
+  the statements kept as comments with a language model.
 - [../errors/overview.md](../errors/overview.md) for how to read any diagnostic,
   and [../../spec/errors.md](../../spec/errors.md) part 8.9 for every OS9xxx
   entry.

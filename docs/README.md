@@ -358,6 +358,7 @@ the page answers, which is not the same thing as what it is called.
 | [writing/limits.md](./writing/limits.md) | Every budget a script runs inside, which belong to the language and which to the host, and what to do when you reach one |
 | [writing/publishing.md](./writing/publishing.md) | How to package a script for somebody who did not write it, and version it so nobody's chart changes underneath them |
 | [writing/importing-a-script.md](./writing/importing-a-script.md) | How to turn a script written in another chart language into OpenScript, and which of its lines came across exactly, which with a stated difference and which not at all |
+| [writing/converting-with-a-model.md](./writing/converting-with-a-model.md) | How to have a language model finish what the importer kept as comments, with the compiler judging every answer, and what an accepted conversion does and does not prove |
 
 ### reference/ (the whole vocabulary)
 

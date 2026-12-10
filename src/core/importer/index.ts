@@ -11,9 +11,12 @@
  * `MAPPINGS` and `COLOURS` are the table of what translates to what. They are
  * behind this door for the documentation page's comparison test and for a tool
  * that wants to show a reader the same table; the package surface is
- * `importScript` and its two types.
+ * `importScript` and its two types. `compiledDiagnostics` is the compile the
+ * importer holds its own output to, behind this door for the conversion module,
+ * which holds a model's answer to the same one.
  */
 export { importScript } from './importer.js';
 export type { ImportOptions, ImportResult } from './importer.js';
 export { COLOURS, MAPPINGS } from './table.js';
+export { compiledDiagnostics } from './settle.js';
 export type { Difference, Mapping } from './table.js';

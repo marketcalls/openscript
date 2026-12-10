@@ -21,7 +21,7 @@
  * they are about the output as OpenScript and say so in its own words.
  */
 import { check } from '../check/index.js';
-import { DiagnosticBag, diagnosticFor } from '../diagnostics/index.js';
+import { DiagnosticBag, diagnosticFor, isError } from '../diagnostics/index.js';
 import type { Diagnostic } from '../diagnostics/index.js';
 import { emit } from '../emit/index.js';
 import { lex } from '../lex/index.js';
@@ -87,15 +87,27 @@ function render(file: SourceFile, pieces: readonly Piece[]): { text: string; own
   return { text: `${lines.join('\n')}\n`, owners };
 }
 
-/** The errors OpenScript's own compiler raises on a text. */
-function compileErrors(text: string): readonly Diagnostic[] {
-  const file = sourceFile('translation.oscript', text);
+/**
+ * Every diagnostic OpenScript's own compiler raises on a text, errors and
+ * warnings, in reading order.
+ *
+ * The whole front end and the emitter, because "compiles" means a host could be
+ * handed the program. Exported for the conversion module, which holds a
+ * model's answer to the same standard the importer holds its own output to.
+ */
+export function compiledDiagnostics(text: string, name = 'translation.oscript'): readonly Diagnostic[] {
+  const file = sourceFile(name, text);
   const bag = new DiagnosticBag();
   const tokens = lex(file, bag);
   const script = parseTokens(file, tokens, bag);
   const checked = check(file, script, bag);
   if (!bag.hasErrors) emit(file, checked, bag, {});
-  return bag.errors;
+  return bag.ordered();
+}
+
+/** The errors alone. */
+function compileErrors(text: string): readonly Diagnostic[] {
+  return compiledDiagnostics(text).filter(isError);
 }
 
 /** Repeats the three passes until the output compiles or nothing more can be done. */

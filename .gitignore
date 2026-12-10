@@ -39,3 +39,8 @@ __pycache__/
 # spec/errors.json. It is built output: checked in, it would be a second copy of
 # every page, and scripts/check-site.mjs builds its own in memory anyway.
 /site/
+
+# What a model is told about the language when it finishes an imported script,
+# written by scripts/generate-conversion-brief.mjs from spec/language.md sections
+# 2 and 17 on every build. Checked in, it would be a second copy of both.
+src/core/convert/*.generated.ts
