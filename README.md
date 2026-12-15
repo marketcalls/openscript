@@ -347,6 +347,12 @@ Questions, bug reports and pull requests are welcome. Read
 [code of conduct](./CODE_OF_CONDUCT.md). Report a security issue privately, as
 [SECURITY.md](./SECURITY.md) describes.
 
+## Openflare Technologies Ecosystem
+
+This project is part of the **Openflare Technologies Ecosystem**, created by **Rajandran R** and developed and maintained by **Openflare Technologies**.
+
+Website: [openflare.in](https://openflare.in)
+
 ## Licence
 
 Apache-2.0. See [LICENSE](./LICENSE) and [NOTICE](./NOTICE).
